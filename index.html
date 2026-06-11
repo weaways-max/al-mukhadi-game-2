@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, shrink-to-fit=no">
+<title>بيننا دخيل - المطور المتقدم</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#0a0a12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎭</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght=400;600;700;900&display=swap" rel="stylesheet">
+<script src="/socket.io/socket.io.js"></script>
+
+<style>
+  :root {
+    --bg: #0a0a12;
+    --surface: #13131f;
+    --surface2: #1c1c2e;
+    --border: #2a2a40;
+    --accent: #e63946;
+    --accent2: #ff6b6b;
+    --gold: #ffd166;
+    --teal: #06d6a0;
+    --purple: #7b2d8b;
+    --text: #f0f0f8;
+    --muted: #8888a8;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+  * { 
+    box-sizing: border-box; 
+    margin: 0; 
+    padding: 0; 
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  
+  body, html {
+    width: 100%;
+    height: 100%;
+    overflow: hidden; 
+    position: fixed; 
+  }
+
+  body {
+    font-family: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at 20% 20%, rgba(230,57,70,0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(6,214,160,0.06) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .app {
+    width: 100%;
+    max-width: 440px;
+    height: 100%;
+    max-height: 850px; 
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    position: relative;
+    z-index: 1;
+  }
+  .screen {
+    display: none;
+    width: 100%;
+    height: 100%;
+    animation: fadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .screen.active { 
+    display: flex; 
+    flex-direction: column;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.98); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px 20px;
+    box-shadow: var(--shadow);
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden; 
+  }
+
+  .scrollable-content {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 4px;
+    margin-bottom: 16px;
+  }
+  .scrollable-content::-webkit-scrollbar { width: 4px; }
+  .scrollable-content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* ── TYPOGRAPHY ── */
+  .game-title {
+    font-size: 2.8rem;
+    font-weight: 900;
+    letter-spacing: -1px;
+    line-height: 1.1;
+    margin-bottom: 6px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .game-subtitle {
+    color: var(--muted);
+    font-size: 0.95rem;
+    margin-bottom: 24px;
+  }
+  h2 { font-size: 1.4rem; font-weight: 700; margin-bottom: 16px; text-align: center; }
+  h3 { font-size: 1.05rem; font-weight: 600; margin-bottom: 10px; }
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 16px;
+    flex-shrink: 0;
+  }
+  .section-title span { font-size: 1.3rem; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 13px 20px;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s;
+    text-align: center;
+    flex-shrink: 0; 
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #c1121f);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(230,57,70,0.25);
+  }
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-teal {
+    background: linear-gradient(135deg, var(--teal), #04b889);
+    color: #000;
+  }
+  .btn-gold {
+    background: linear-gradient(135deg, var(--gold), #f4a700);
+    color: #000;
+  }
+  .btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+  .btn-sm {
+    width: auto;
+    display: inline-block;
+    padding: 8px 14px;
+    font-size: 0.85rem;
+  }
+  .btn-gap { margin-top: 10px; }
+  .back-btn { align-self: flex-start; margin-bottom: 14px; padding: 6px 12px; font-size: 0.85rem; }
+
+  /* ── INPUTS ── */
+  .input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    flex-shrink: 0;
+  }
+  input[type="text"] {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.95rem;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    user-select: text !important;
+  }
+  input[type="text"]:focus { border-color: var(--accent); }
+  input[type="text"]::placeholder { color: var(--muted); }
+
+  /* ── CUSTOM DROPDOWN ── */
+  .custom-dropdown {
+    position: relative;
+    width: 100%;
+    margin-bottom: 8px;
+  }
+  .dropdown-select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.95rem;
+    padding: 10px 14px;
+    text-align: right;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: border-color 0.2s;
+  }
+  .dropdown-select:focus { border-color: var(--accent); }
+  .dropdown-select::after {
+    content: '▼';
+    font-size: 0.75rem;
+    color: var(--muted);
+    transition: transform 0.2s;
+  }
+  .custom-dropdown.open .dropdown-select::after {
+    transform: rotate(180deg);
+    color: var(--accent);
+  }
+  .custom-dropdown.open-up .dropdown-select::after {
+    transform: rotate(180deg);
+    color: var(--accent);
+  }
+  
+  .dropdown-options {
+    position: fixed;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+    z-index: 99999;
+    max-height: 180px;
+    overflow-y: auto;
+    display: none;
+    animation: dropdownFade 0.2s ease;
+  }
+  .custom-dropdown.open .dropdown-options,
+  .custom-dropdown.open-up .dropdown-options {
+    display: block;
+  }
+  .dropdown-option {
+    padding: 12px 14px;
+    font-size: 0.95rem;
+    color: var(--text);
+    cursor: pointer;
+    transition: background 0.15s;
+    text-align: right;
+  }
+  .dropdown-option:hover, .dropdown-option.selected {
+    background: var(--surface2);
+    color: var(--gold);
+  }
+  @keyframes dropdownFade {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── LISTS ── */
+  .player-list { display: flex; flex-direction: column; gap: 8px; }
+  .list-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.95rem;
+  }
+  .list-item-del {
+    background: none; border: none; color: var(--muted); cursor: pointer;
+    font-size: 1.1rem; line-height: 1; padding: 2px 6px;
+  }
+  .list-item-del:hover { color: var(--accent); }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; flex-shrink: 0; }
+
+  /* ── PASS SCREEN ── */
+  .pass-name {
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--gold);
+    margin: 14px 0 24px;
+    text-align: center;
+    word-break: break-word;
+  }
+  .pass-label { color: var(--muted); text-align: center; font-size: 1rem; }
+
+  /* ── QUESTION REVEAL ── */
+  .question-box {
+    background: var(--surface2);
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 24px 16px;
+    text-align: center;
+    margin: 16px 0;
+    cursor: pointer;
+    position: relative;
+    min-height: 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .question-box.hidden-q { border-color: var(--accent); }
+  .question-box .blur-text {
+    font-size: 1.15rem;
+    font-weight: 700;
+    filter: blur(12px);
+    transition: filter 0.3s ease;
+    color: var(--text);
+    line-height: 1.6;
+    word-break: break-word;
+  }
+  .question-box.revealed .blur-text { filter: none; }
+  .tap-hint {
+    position: absolute;
+    bottom: 10px;
+    left: 50%; transform: translateX(-50%);
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .question-box.revealed .tap-hint { display: none; }
+
+  /* ── DISCUSS SCREEN & RESPONSES ── */
+  .big-emoji { font-size: 3rem; text-align: center; margin: 8px 0 12px; }
+  .instruction-box {
+    background: var(--surface2);
+    border-right: 4px solid var(--teal);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+  .online-answers-holder {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .ans-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+  }
+  .ans-user { font-weight: 700; color: var(--gold); font-size: 0.88rem; margin-bottom: 4px; }
+  .ans-text { font-size: 0.95rem; color: var(--text); word-break: break-word; }
+
+  /* ── REVEAL SCREEN ── */
+  .q-reveal-row {
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    border-right: 4px solid var(--border);
+  }
+  .q-reveal-row.normal { border-right-color: var(--teal); }
+  .q-reveal-row.imposter { border-right-color: var(--accent); }
+  .q-reveal-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+  .q-reveal-text { font-size: 1rem; font-weight: 700; word-break: break-word; }
+
+  /* ── VOTING ── */
+  .vote-list { display: flex; flex-direction: column; gap: 8px; }
+  .vote-item {
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    font-weight: 600;
+    transition: all 0.15s;
+    text-align: right;
+  }
+  .vote-item.selected { border-color: var(--accent); background: rgba(230,57,70,0.12); color: var(--accent2); }
+
+  /* ── RESULTS ── */
+  .imposter-reveal { text-align: center; margin: 12px 0 16px; }
+  .imposter-reveal .label { color: var(--muted); font-size: 0.85rem; margin-bottom: 2px; }
+  .imposter-reveal .name { font-size: 1.8rem; font-weight: 900; color: var(--accent2); word-break: break-word; }
+  .outcome-box {
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    text-align: center;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+  .outcome-success { background: rgba(6,214,160,0.12); color: var(--teal); border: 1px solid var(--teal); }
+  .outcome-fail    { background: rgba(230,57,70,0.12);  color: var(--accent2); border: 1px solid var(--accent); }
+
+  .scores-table { width: 100%; border-collapse: collapse; }
+  .scores-table th, .scores-table td { padding: 8px 10px; text-align: right; font-size: 0.88rem; }
+  .scores-table th { color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--border); }
+  .scores-table tr:not(:last-child) td { border-bottom: 1px solid rgba(42,42,64,0.4); }
+  .score-round { color: var(--teal); }
+  .score-total { color: var(--gold); font-weight: 700; }
+  .badge-imposter { background: rgba(230,57,70,0.2); color: var(--accent2); border-radius: 4px; padding: 1px 6px; font-size: 0.72rem; margin-right: 4px; }
+
+  .category-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .category-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    color: var(--gold);
+    margin-bottom: 6px;
+    font-size: 0.95rem;
+  }
+  .category-questions-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+    padding-right: 6px;
+    border-right: 2px solid var(--border);
+  }
+  .q-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    color: var(--text);
+  }
+  .empty-state { color: var(--muted); font-size: 0.88rem; text-align: center; padding: 16px; }
+  .import-export-row { display: flex; gap: 8px; margin-bottom: 12px; flex-shrink: 0; }
+  #import-file { display: none; }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 5, 10, 0.85);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    padding: 20px;
+  }
+  .modal-overlay.active { opacity: 1; pointer-events: auto; }
+  .modal-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    max-width: 360px;
+    width: 100%;
+    padding: 24px;
+    box-shadow: var(--shadow);
+    transform: scale(0.9);
+    transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    text-align: center;
+  }
+  .modal-overlay.active .modal-box { transform: scale(1); }
+  .modal-icon { font-size: 2.5rem; margin-bottom: 10px; }
+  .modal-text { font-size: 1rem; font-weight: 600; line-height: 1.6; margin-bottom: 20px; color: var(--text); }
+  .modal-buttons { display: flex; gap: 8px; justify-content: center; }
+  .modal-btn { padding: 10px 18px; font-size: 0.88rem; border-radius: var(--radius-sm); font-weight: 700; cursor: pointer; border: none; }
+  .modal-btn-confirm { background: var(--accent); color: white; }
+  .modal-btn-cancel { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  
+  .room-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 1.2rem;
+    color: var(--gold);
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 2px;
+    margin: 10px 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <div id="screen-menu" class="screen active">
+    <div class="card" style="justify-content: center;">
+      <div style="text-align:center;">
+        <div style="font-size:3.5rem; margin-bottom:12px;">🎭</div>
+        <div class="game-title">بيننا دخيل</div>
+        <div class="game-subtitle">اللعبة من فكرة وتصميم: فريق الرنجالة</div>
+      </div>
+      <button class="btn btn-primary" onclick="initModeSelection()">بدء اللعبة</button>
+      <button class="btn btn-secondary btn-gap" onclick="showScreen('screen-library')">📚 مكتبة الفئات والأسئلة</button>
+    </div>
+  </div>
+
+  <div id="screen-mode-select" class="screen">
+    <div class="card" style="justify-content: center;">
+      <button class="btn btn-secondary back-btn" onclick="showScreen('screen-menu')">← رجوع</button>
+      <h2>اختر نمط اللعب 🎮</h2>
+      <button class="btn btn-primary btn-gap" style="padding:20px;" onclick="selectPlayMode('offline')">📱 لعب أوفلاين (جهاز واحد)</button>
+      <button class="btn btn-gold btn-gap" style="padding:20px;" onclick="selectPlayMode('online')">🌐 لعب أونلاين (غرف جماعية)</button>
+    </div>
+  </div>
+
+  <div id="screen-online-gate" class="screen">
+    <div class="card" style="justify-content: center;">
+      <button class="btn btn-secondary back-btn" onclick="showScreen('screen-mode-select')">← رجوع</button>
+      <h2>بوابة اللعب الأونلاين 🌐</h2>
+      
+      <div style="margin-bottom: 20px;">
+        <input type="text" id="online-nickname" placeholder="اكتب اسمك المستعار هنا..." style="width:100%; text-align:center; font-weight:700; border-color:var(--gold);">
+      </div>
+
+      <div style="border: 1px solid var(--border); padding: 14px; border-radius: var(--radius); background: rgba(255,255,255,0.02);">
+        <h3>خيارات الغرفة:</h3>
+        <button class="btn btn-primary btn-sm" style="width:100%; margin-bottom:12px;" onclick="createOnlineRoom()">➕ إنشاء غرفة جديدة</button>
+        <div class="divider" style="margin: 8px 0;">أو انضم لغرفة موجودة</div>
+        <div class="input-row" style="margin-bottom:0;">
+          <input type="text" id="join-room-code" placeholder="أدخل كود الغرفة (6 أرقام)..." style="text-align:center;">
+          <button class="btn btn-teal btn-sm" onclick="joinOnlineRoom()">انضمام ←</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-library" class="screen">
+    <div class="card">
+      <button class="btn btn-secondary back-btn" onclick="showScreen('screen-menu')">← رجوع</button>
+      <div class="section-title"><span>📚</span> مكتبة الفئات</div>
+
+      <div class="import-export-row">
+        <button class="btn btn-secondary btn-sm" style="flex: 1;" onclick="exportLibrary()">📥 تصدير</button>
+        <button class="btn btn-secondary btn-sm" style="flex: 1;" onclick="document.getElementById('import-file').click()">📤 استيراد</button>
+        <input type="file" id="import-file" accept=".json" onchange="importLibrary(event)">
+      </div>
+
+      <div class="scrollable-content">
+        <div id="lib-list"></div>
+      </div>
+
+      <div style="flex-shrink: 0;">
+        <hr class="divider">
+        <h3>📁 إضافة فئة جديدة</h3>
+        <div class="input-row">
+          <input type="text" id="new-category-name" placeholder="مثال: مسلسلات وأفلام">
+          <button class="btn btn-gold btn-sm" onclick="addCategory()">إنشاء</button>
+        </div>
+
+        <h3>➕ إضافة سؤال لفئة</h3>
+        <div class="custom-dropdown" id="category-dropdown">
+          <div class="dropdown-select" onclick="toggleDropdown()">اختر الفئة المستهدفة...</div>
+          <div class="dropdown-options" id="dropdown-options-box"></div>
+          <input type="hidden" id="select-category-target" value="">
+        </div>
+        
+        <div class="input-row">
+          <input type="text" id="new-question-text" placeholder="مثال: شخصية غنية جداً">
+          <button class="btn btn-teal btn-sm" onclick="addQuestionToCategory()">إضافة</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-players" class="screen">
+    <div class="card">
+      <button id="players-back-btn" class="btn btn-secondary back-btn" onclick="showScreen('screen-mode-select')">← رجوع</button>
+      <div class="section-title"><span id="players-icon">👥</span> <span id="players-title-text">اللاعبون</span></div>
+
+      <div id="online-room-display" style="display:none; text-align:center;">
+        <div style="font-size:0.85rem; color:var(--muted);">كود الغرفة لمشاركته مع أصدقائك:</div>
+        <div class="room-badge" id="room-code-text">------</div>
+      </div>
+
+      <div class="input-row" id="offline-player-adder">
+        <input type="text" id="player-input" placeholder="اسم اللاعب..." onkeydown="if(event.key==='Enter')addPlayer()">
+        <button class="btn btn-primary btn-sm" onclick="addPlayer()">إضافة</button>
+      </div>
+
+      <div class="scrollable-content">
+        <div id="player-list" class="player-list"></div>
+      </div>
+
+      <div style="flex-shrink: 0;">
+        <div style="color:var(--muted); font-size:0.85rem; margin-bottom:12px; text-align: center;">
+          الحد الأدنى: 4 لاعبين — لديك <span id="player-count" style="color:var(--gold); font-weight:700;">0</span>
+        </div>
+        <button id="start-btn" class="btn btn-primary" onclick="handleStartGameClick()" disabled>🎮 ابدأ اللعبة!</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-pass" class="screen">
+    <div class="card" style="justify-content: center; text-align:center;">
+      <div style="font-size:3rem; margin-bottom:12px;">📱</div>
+      <div class="pass-label">أعطِ الهاتف لـ</div>
+      <div class="pass-name" id="pass-name">—</div>
+      <button class="btn btn-primary" onclick="onReady()">جاهز ✓</button>
+    </div>
+  </div>
+
+  <div id="screen-question" class="screen">
+    <div class="card" style="justify-content: center;">
+      <div style="text-align:center; color:var(--muted); font-size:0.9rem; margin-bottom:4px;">سؤالك السري 🤫</div>
+      <div style="text-align:center; font-size:0.85rem; color:var(--gold); margin-bottom:14px;">الفئة الحالية: <span id="current-cat-display">—</span></div>
+      
+      <div class="question-box hidden-q" id="q-box" onclick="revealQuestion()">
+        <div class="blur-text" id="q-text">—</div>
+        <div class="tap-hint">اضغط للكشف عن سؤالك</div>
+      </div>
+
+      <div id="online-answer-input-zone" style="display:none; margin-top:10px;">
+        <div class="input-row">
+          <input type="text" id="online-my-answer" placeholder="اكتب إجابتك الذكية والمموهة هنا...">
+          <button class="btn btn-teal btn-sm" id="online-send-ans-btn" onclick="submitOnlineAnswer()">إرسال الإجابة ✓</button>
+        </div>
+        <div style="font-size:0.75rem; color:var(--muted); text-align:center; margin-top:4px;">لن تبدأ المناقشة حتى يرسل جميع اللاعبين إجاباتهم.</div>
+      </div>
+      
+      <button class="btn btn-secondary" id="q-next-btn" onclick="nextAfterQuestion()" style="margin-top:12px; display:none;">التالي ←</button>
+    </div>
+  </div>
+
+  <div id="screen-discuss" class="screen">
+    <div class="card">
+      <div class="big-emoji">🗣️</div>
+      <h2>قولوا إجاباتكم!</h2>
+      <div class="instruction-box">
+        كل لاعب يذكر إجابته بناءً على السؤال السري الموجه له من فئة (<strong id="discuss-cat-display" style="color:var(--gold);"></strong>).<br><br>
+        <strong style="color:var(--text);">انتبه!</strong> لا تكشف عن سؤالك الحرفي.
+      </div>
+
+      <div class="scrollable-content" id="online-responses-view" style="display:none;">
+        <h3 style="color:var(--teal); margin-bottom:8px;">إجابات اللاعبين المباشرة:</h3>
+        <div id="online-answers-list" class="online-answers-holder"></div>
+      </div>
+
+      <button id="discuss-next-btn" class="btn btn-primary" onclick="showReveal()">كشف الأسئلة ←</button>
+    </div>
+  </div>
+
+  <div id="screen-reveal" class="screen">
+    <div class="card" style="justify-content: center;">
+      <div class="big-emoji">🎭</div>
+      <h2>الأسئلة كانت...</h2>
+      
+      <div class="q-reveal-row normal">
+        <div class="q-reveal-label">📗 سؤال اللاعبين العاديين</div>
+        <div class="q-reveal-text" id="reveal-qa">—</div>
+      </div>
+      
+      <div class="q-reveal-row imposter">
+        <div class="q-reveal-label">🔴 سؤال الدخيل</div>
+        <div class="q-reveal-text" id="reveal-qb">—</div>
+      </div>
+      
+      <div class="instruction-box" style="margin-top:14px; border-right-color:var(--accent);">
+        تناقشوا سريعاً لربط الإجابات بالأسئلة، ثم ابدأوا التصويت السري!
+      </div>
+      <button id="reveal-next-btn" class="btn btn-primary" onclick="startVoting()">🗳️ بدء التصويت السري</button>
+    </div>
+  </div>
+
+  <div id="screen-vote-pass" class="screen">
+    <div class="card" style="justify-content: center; text-align:center;">
+      <div style="font-size:2.5rem; margin-bottom:12px;">🗳️</div>
+      <div class="pass-label">دور التصويت السري لـ</div>
+      <div class="pass-name" id="vote-pass-name">—</div>
+      <button class="btn btn-primary" onclick="showVoteScreen()">جاهز للتصويت ✓</button>
+    </div>
+  </div>
+
+  <div id="screen-vote" class="screen">
+    <div class="card">
+      <div style="text-align:center; color:var(--muted); font-size:0.9rem; margin-bottom:14px; flex-shrink:0;">
+        من هو الدخيل برأيك؟ 🤔 <span id="online-vote-voter-identity" style="color:var(--gold); font-weight:bold;"></span>
+      </div>
+      
+      <div class="scrollable-content">
+        <div class="vote-list" id="vote-list"></div>
+      </div>
+      
+      <button class="btn btn-primary" id="vote-confirm-btn" onclick="confirmVote()" disabled>تأكيد التصويت ✓</button>
+    </div>
+  </div>
+
+  <div id="screen-results" class="screen">
+    <div class="card">
+      <div class="big-emoji" id="result-emoji">🎉</div>
+      <h2>النتائج</h2>
+      
+      <div class="imposter-reveal">
+        <div class="label">الدخيل كان...</div>
+        <div class="name" id="result-imposter">—</div>
+      </div>
+      
+      <div id="outcome-box" class="outcome-box"></div>
+      
+      <div class="scrollable-content">
+        <table class="scores-table">
+          <thead><tr><th>اللاعب</th><th>الجولة</th><th>المجموع</th></tr></thead>
+          <tbody id="scores-body"></tbody>
+        </table>
+      </div>
+      
+      <div style="flex-shrink: 0;">
+        <button id="res-btn-newround" class="btn btn-teal" onclick="newRound()">🔄 جولة جديدة</button>
+        <button id="res-btn-newgame" class="btn btn-secondary btn-gap" onclick="newGame()">🏠 قائمة البداية</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div id="custom-modal" class="modal-overlay">
+  <div class="modal-box">
+    <div id="modal-icon" class="modal-icon">⚠️</div>
+    <div id="modal-text" class="modal-text">هذا نص التنبيه المخصص.</div>
+    <div class="modal-buttons">
+      <button id="modal-cancel-btn" class="modal-btn modal-btn-cancel" onclick="closeCustomModal(false)">إلغاء</button>
+      <button id="modal-confirm-btn" class="modal-btn modal-btn-confirm" onclick="closeCustomModal(true)">حسناً</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// الحزم والمكتبات الافتراضية
+const defaultLibrary = [
+  {
+    category: "أنمي وكرتون",
+    questions: [
+      "شخصية غنية جداً وتمتلك نفوذ",
+      "شخصية فقيرة وتكافح من أجل لقمة العيش",
+      "شخصية ذكية جداً وتخطط بعبقرية",
+      "شخصية غبية ومضحكة وتسبب المشاكل",
+      "شخصية تمتلك قوة خارقة مدمرة",
+      "شخصية عادية لا تملك أي قوة وتعتمد على أدواتها"
+    ]
+  },
+  {
+    category: "أفلام ومسلسلات",
+    questions: [
+      "شخصية شريرة مرعبة والجميع يخافها",
+      "شخصية بطولية تضحي من أجل الآخرين",
+      "شخصية غامضة لا تتحدث كثيراً",
+      "شخصية ثرثارة وكوميدية طوال الوقت"
+    ]
+  },
+  {
+    category: "أسلوب حياة وعادات",
+    questions: [
+      "شخصية نشيطة جداً تستيقظ مبكراً وتعمل دائماً",
+      "شخصية كسولة جداً وتنام طوال اليوم وتكره العمل",
+      "شخصية تعشق تناول الطعام والحلويات بكثرة",
+      "شخصية تتبع نظاماً غذائياً صارماً وتكره الدهون"
+    ]
+  }
+];
+
+// حالة اللعبة العامة
+let state = {
+  library: JSON.parse(localStorage.getItem('imp_categories_library')) || defaultLibrary,
+  playMode: 'offline', // 'offline' or 'online'
+  players: [],
+  scores: {},
+  imposterIdx: -1,
+  currentCategoryName: "",
+  questionNormal: "",
+  questionImposter: "",
+  passOrder: [],
+  passIdx: 0,
+  voteOrder: [],
+  voteIdx: 0,
+  votes: {}, 
+  currentVoteSelection: null,
+};
+
+// متغيرات الأونلاين الخاصة بسوكيت
+let socket = null;
+let onlineRoomCode = "";
+let isOnlineCreator = false;
+let myOnlineName = "";
+
+function saveLibrary() {
+  localStorage.setItem('imp_categories_library', JSON.stringify(state.library));
+}
+
+let modalCallback = null;
+function customAlert(text, icon = "⚠️", showCancel = false, callback = null) {
+  document.getElementById('modal-text').textContent = text;
+  document.getElementById('modal-icon').textContent = icon;
+  const cancelBtn = document.getElementById('modal-cancel-btn');
+  cancelBtn.style.display = showCancel ? "inline-block" : "none";
+  modalCallback = callback;
+  document.getElementById('custom-modal').classList.add('active');
+}
+
+function closeCustomModal(isConfirmed = true) {
+  document.getElementById('custom-modal').classList.remove('active');
+  if (isConfirmed && modalCallback) {
+    modalCallback();
+  }
+  modalCallback = null;
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 'screen-library') renderLibrary();
+  if (id === 'screen-players') renderPlayerList();
+}
+
+/* ── إدارة واجهة اختيار النمط والاتصال ── */
+function initModeSelection() {
+  showScreen('screen-mode-select');
+}
+
+function selectPlayMode(mode) {
+  state.playMode = mode;
+  if (mode === 'offline') {
+    // تصفير وإعداد الأوفلاين
+    isOnlineCreator = false;
+    document.getElementById('online-room-display').style.display = 'none';
+    document.getElementById('offline-player-adder').style.display = 'flex';
+    document.getElementById('players-back-btn').setAttribute('onclick', "showScreen('screen-mode-select')");
+    document.getElementById('players-title-text').textContent = "اللاعبون (أوفلاين)";
+    state.players = [];
+    state.scores = {};
+    renderPlayerList();
+    showScreen('screen-players');
+  } else {
+    // التوجه لبوابة الأونلاين
+    if (!socket) {
+      setupSocketConnection();
+    }
+    showScreen('screen-online-gate');
+  }
+}
+
+function setupSocketConnection() {
+  // يربط تلقائياً بنفس الدومين المستضاف عليه في ريبليت
+  socket = io();
+
+  socket.on('roomCreated', ({ roomCode, players }) => {
+    onlineRoomCode = roomCode;
+    isOnlineCreator = true;
+    document.getElementById('online-room-display').style.display = 'block';
+    document.getElementById('room-code-text').textContent = roomCode;
+    document.getElementById('offline-player-adder').style.display = 'none';
+    document.getElementById('players-back-btn').setAttribute('onclick', "leaveOnlineRoom()");
+    document.getElementById('players-title-text').textContent = "غرفة الانتظار";
+    
+    updateOnlinePlayersList(players);
+    showScreen('screen-players');
+  });
+
+  socket.on('roomUpdated', ({ players }) => {
+    updateOnlinePlayersList(players);
+  });
+
+  socket.on('errorMsg', (msg) => {
+    customAlert(msg, '❌');
+  });
+
+  // استقبال حدث توزيع الأسئلة أونلاين
+  socket.on('receiveSecretQuestion', ({ category, question, isCreator }) => {
+    state.currentCategoryName = category;
+    document.getElementById('current-cat-display').textContent = category;
+    
+    const qBox = document.getElementById('q-box');
+    qBox.classList.remove('revealed');
+    qBox.classList.add('hidden-q');
+    document.getElementById('q-text').textContent = question;
+    
+    // شاشة أونلاين تحتاج لكتابة إجابة
+    document.getElementById('q-next-btn').style.display = 'none';
+    document.getElementById('online-answer-input-zone').style.display = 'block';
+    document.getElementById('online-my-answer').value = '';
+    document.getElementById('online-my-answer').disabled = false;
+    document.getElementById('online-send-ans-btn').disabled = false;
+    
+    showScreen('screen-question');
+  });
+
+  socket.on('roundStarted', () => {
+    // جولة بدأت بنجاح للجميع
+  });
+
+  // حدث انتهاء الجميع من إرسال الإجابات والبدء في النقاش
+  socket.on('startDiscussion', ({ players, questionNormal, questionImposter, category }) => {
+    state.questionNormal = questionNormal;
+    state.questionImposter = questionImposter;
+    state.currentCategoryName = category;
+    
+    document.getElementById('discuss-cat-display').textContent = category;
+    
+    // رندرة إجابات اللاعبين
+    document.getElementById('online-responses-view').style.display = 'block';
+    const listEl = document.getElementById('online-answers-list');
+    listEl.innerHTML = players.map(p => `
+      <div class="ans-card">
+        <div class="ans-user">👤 ${esc(p.name)}:</div>
+        <div class="ans-text">${esc(p.answer || 'لم يكتب إجابة!')}</div>
+      </div>
+    `).join('');
+
+    // منشئ الغرفة فقط هو من يملك زر الانتقال للتصويت
+    const nextBtn = document.getElementById('discuss-next-btn');
+    if (isOnlineCreator) {
+      nextBtn.style.display = 'block';
+      nextBtn.textContent = "الانتقال لكشف الأسئلة 🎭";
+      nextBtn.setAttribute('onclick', "socket.emit('triggerVotingScreen')");
+    } else {
+      nextBtn.style.display = 'none';
+    }
+    showScreen('screen-discuss');
+  });
+
+  socket.on('openVoting', () => {
+    showReveal(); // يفتح كشف الأسئلة أولاً للجميع ومعه زر بدء التصويت
+  });
+
+  socket.on('voteProgress', ({ players }) => {
+    // تحديث لمعرفة من صوّت (اختياري)
+  });
+
+  // استقبال النتائج أونلاين وحساباتها التراكمية من السيرفر
+  socket.on('onlineResults', ({ players, imposterName, success, correctVotesCount }) => {
+    document.getElementById('result-imposter').textContent = imposterName;
+    const outBox = document.getElementById('outcome-box');
+    
+    if (success) {
+      document.getElementById('result-emoji').textContent = '🎉';
+      outBox.className = 'outcome-box outcome-success';
+      outBox.textContent = `✅ نجح الفريق! صوّت ${correctVotesCount} لاعب بشكل صحيح.`;
+    } else {
+      document.getElementById('result-emoji').textContent = '😈';
+      outBox.className = 'outcome-box outcome-fail';
+      outBox.textContent = `❌ فاز الدخيل! لم يحصّل الفريق أغلبية الأصوات.`;
+    }
+
+    // رندرة جدول النقاط التراكمي المأخوذ من السيرفر
+    const sorted = [...players].sort((a,b) => b.score - a.score);
+    const tbody = document.getElementById('scores-body');
+    tbody.innerHTML = sorted.map(p => {
+      const isImp = p.name === imposterName;
+      return `<tr>
+        <td style="word-break:break-all;">${esc(p.name)} ${isImp ? '<span class="badge-imposter">إمبوستر</span>' : ''}</td>
+        <td class="score-round">+${p.currentRoundScore}</td>
+        <td class="score-total">${p.score}</td>
+      </tr>`;
+    }).join('');
+
+    // أزرار التحكم في نهاية اللعبة أونلاين
+    const rBtn = document.getElementById('res-btn-newround');
+    const gBtn = document.getElementById('res-btn-newgame');
+    if (isOnlineCreator) {
+      rBtn.style.display = 'block';
+      rBtn.setAttribute('onclick', "socket.emit('nextOnlineRound')");
+      gBtn.style.display = 'block';
+      gBtn.setAttribute('onclick', "socket.emit('resetOnlineGame')");
+    } else {
+      rBtn.style.display = 'none';
+      gBtn.style.display = 'none';
+    }
+
+    showScreen('screen-results');
+  });
+
+  socket.on('gameResetByCreator', ({ players }) => {
+    customAlert('تم تصفير اللعبة والنقاط من قبل منشئ الغرفة!', '🏠');
+    updateOnlinePlayersList(players);
+    showScreen('screen-players');
+  });
+}
+
+function createOnlineRoom() {
+  const nameInput = document.getElementById('online-nickname');
+  myOnlineName = nameInput.value.trim();
+  if (!myOnlineName) { customAlert('يرجى كتابة اسمك المستعار أولاً!', '👤'); return; }
+  
+  socket.emit('createRoom', { playerName: myOnlineName, library: state.library });
+}
+
+function joinOnlineRoom() {
+  const nameInput = document.getElementById('online-nickname');
+  const codeInput = document.getElementById('join-room-code');
+  myOnlineName = nameInput.value.trim();
+  const code = codeInput.value.trim();
+
+  if (!myOnlineName) { customAlert('يرجى كتابة اسمك المستعار أولاً!', '👤'); return; }
+  if (!code) { customAlert('يرجى إدخال كود الغرفة المتكون من 6 أرقام!', '🔑'); return; }
+
+  socket.emit('joinRoom', { roomCode: code, playerName: myOnlineName });
+  onlineRoomCode = code;
+  isOnlineCreator = false;
+
+  document.getElementById('online-room-display').style.display = 'block';
+  document.getElementById('room-code-text').textContent = code;
+  document.getElementById('offline-player-adder').style.display = 'none';
+  document.getElementById('players-back-btn').setAttribute('onclick', "leaveOnlineRoom()");
+  document.getElementById('players-title-text').textContent = "غرفة الانتظار (منضم)";
+}
+
+function updateOnlinePlayersList(serverPlayers) {
+  state.players = serverPlayers.map(p => p.name);
+  const el = document.getElementById('player-list');
+  
+  el.innerHTML = serverPlayers.map((p) => `
+    <div class="list-item">
+      <span style="word-break: break-all; padding-left: 8px; font-weight:600;">👤 ${esc(p.name)}</span>
+      <span style="color:var(--muted); font-size:0.8rem;">جاهز في الغرفة</span>
+    </div>`).join('');
+
+  document.getElementById('player-count').textContent = serverPlayers.length;
+  
+  // تفعيل وإلغاء زر المنشئ
+  const startBtn = document.getElementById('start-btn');
+  if (isOnlineCreator) {
+    startBtn.style.display = 'block';
+    startBtn.disabled = serverPlayers.length < 4;
+  } else {
+    startBtn.style.display = 'block';
+    startBtn.disabled = true;
+    startBtn.textContent = "بانتظار المنشئ لبدء اللعبة...";
+  }
+}
+
+function leaveOnlineRoom() {
+  customAlert("هل تود مغادرة الغرفة الحالية؟", "🚪", true, () => {
+    if (socket) socket.disconnect();
+    socket = null;
+    showScreen('screen-online-gate');
+  });
+}
+
+function submitOnlineAnswer() {
+  const ansInput = document.getElementById('online-my-answer');
+  const ans = ansInput.value.trim();
+  if (!ans) { customAlert('يرجى كتابة أي إجابة تمويهية قبل الإرسال!', '✏️'); return; }
+  
+  ansInput.disabled = true;
+  document.getElementById('online-send-ans-btn').disabled = true;
+  socket.emit('submitAnswer', ans);
+}
+
+/* ── زر بدء الجولة العام ── */
+function handleStartGameClick() {
+  if (state.playMode === 'offline') {
+    state.players.forEach(p => { if (!(p in state.scores)) state.scores[p] = 0; });
+    startRound();
+  } else {
+    socket.emit('startOnlineGame');
+  }
+}
+
+/* ── المنطق المخصص والمنسدل للمكتبة ── */
+function toggleDropdown() {
+  const dropdown = document.getElementById('category-dropdown');
+  const optionsBox = document.getElementById('dropdown-options-box');
+  const selectBtn = dropdown.querySelector('.dropdown-select');
+  
+  if (dropdown.classList.contains('open') || dropdown.classList.contains('open-up')) {
+    dropdown.classList.remove('open', 'open-up');
+    return;
+  }
+  
+  const rect = selectBtn.getBoundingClientRect();
+  const windowHeight = window.innerHeight;
+  const dropdownMaxHeight = 180; 
+  const spacing = 4; 
+  
+  const spaceBelow = windowHeight - rect.bottom;
+  const spaceAbove = rect.top;
+  
+  if (spaceBelow < dropdownMaxHeight + 10 && spaceAbove > spaceBelow) {
+    dropdown.classList.add('open-up');
+    optionsBox.style.bottom = (windowHeight - rect.top + spacing) + 'px';
+    optionsBox.style.top = 'auto';
+  } else {
+    dropdown.classList.add('open');
+    optionsBox.style.top = (rect.bottom + spacing) + 'px';
+    optionsBox.style.bottom = 'auto';
+  }
+  
+  optionsBox.style.left = rect.left + 'px';
+  optionsBox.style.width = rect.width + 'px';
+}
+
+function selectDropdownOption(idx, name) {
+  document.getElementById('select-category-target').value = idx;
+  const displayEl = document.querySelector('#category-dropdown .dropdown-select');
+  displayEl.textContent = name;
+  displayEl.style.color = 'var(--gold)';
+  
+  document.querySelectorAll('.dropdown-option').forEach(opt => opt.classList.remove('selected'));
+  if (event && event.target) {
+    event.target.classList.add('selected');
+  }
+  document.getElementById('category-dropdown').classList.remove('open', 'open-up');
+}
+
+document.addEventListener('click', function(e) {
+  const dropdown = document.getElementById('category-dropdown');
+  if (dropdown && !dropdown.contains(e.target)) {
+    dropdown.classList.remove('open', 'open-up');
+  }
+});
+
+function renderLibrary() {
+  const el = document.getElementById('lib-list');
+  const optionsBox = document.getElementById('dropdown-options-box');
+  const displayEl = document.querySelector('#category-dropdown .dropdown-select');
+  const hiddenInput = document.getElementById('select-category-target');
+  
+  if (!state.library.length) { 
+    el.innerHTML = '<div class="empty-state">المكتبة فارغة تماماً. قم بإنشاء فئة جديدة أدناه!</div>'; 
+    optionsBox.innerHTML = '<div class="dropdown-option">لا توجد فئات متاحة</div>';
+    displayEl.textContent = "لا توجد فئات متاحة";
+    hiddenInput.value = "";
+    return; 
+  }
+  
+  el.innerHTML = state.library.map((cat, catIdx) => `
+    <div class="category-box">
+      <div class="category-header">
+        <span>📁 ${esc(cat.category)} (${cat.questions.length})</span>
+        <button class="list-item-del" onclick="deleteCategory(${catIdx})" title="حذف الفئة بالكامل">✕</button>
+      </div>
+      <div class="category-questions-list">
+        ${cat.questions.length === 0 ? '<div style="color:var(--muted); font-size:0.8rem;">لا توجد أسئلة بعد.</div>' : 
+          cat.questions.map((q, qIdx) => `
+            <div class="q-item">
+              <span>• ${esc(q)}</span>
+              <button class="list-item-del" onclick="deleteQuestion(${catIdx}, ${qIdx})" style="font-size:0.8rem;">✕</button>
+            </div>
+          `).join('')
+        }
+      </div>
+    </div>
+  `).join('');
+
+  optionsBox.innerHTML = state.library.map((cat, idx) => `
+    <div class="dropdown-option" onclick="selectDropdownOption('${idx}', '${esc(cat.category)}')">
+      📁 ${esc(cat.category)}
+    </div>
+  `).join('');
+
+  if (hiddenInput.value === "" || !state.library[hiddenInput.value]) {
+    displayEl.textContent = "اختر الفئة المستهدفة...";
+    displayEl.style.color = 'var(--text)';
+    hiddenInput.value = "";
+  } else {
+    displayEl.textContent = state.library[hiddenInput.value].category;
+  }
+}
+
+function addCategory() {
+  const input = document.getElementById('new-category-name');
+  const name = input.value.trim();
+  if (!name) { customAlert('يرجى كتابة اسم الفئة!', '✏️'); return; }
+  if (state.library.some(c => c.category === name)) { customAlert('هذه الفئة موجودة بالفعل!', '❌'); return; }
+  
+  state.library.push({ category: name, questions: [] });
+  saveLibrary();
+  input.value = '';
+  renderLibrary();
+}
+
+function deleteCategory(idx) {
+  customAlert("هل أنت متأكد من حذف هذه الفئة وجميع الأسئلة التي بداخلها؟", "🗑️", true, () => {
+    const hiddenInput = document.getElementById('select-category-target');
+    if (hiddenInput.value == idx) hiddenInput.value = "";
+    state.library.splice(idx, 1);
+    saveLibrary();
+    renderLibrary();
+  });
+}
+
+function addQuestionToCategory() {
+  const selectIdx = document.getElementById('select-category-target').value;
+  const input = document.getElementById('new-question-text');
+  const qText = input.value.trim();
+  
+  if (selectIdx === "" || !state.library[selectIdx]) { customAlert('يرجى اختيار فئة أولاً!', '📁'); return; }
+  if (!qText) { customAlert('يرجى كتابة السؤال!', '✏️'); return; }
+  
+  state.library[selectIdx].questions.push(qText);
+  saveLibrary();
+  input.value = '';
+  renderLibrary();
+}
+
+function deleteQuestion(catIdx, qIdx) {
+  state.library[catIdx].questions.splice(qIdx, 1);
+  saveLibrary();
+  renderLibrary();
+}
+
+function exportLibrary() {
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state.library, null, 2));
+  const downloadAnchor = document.createElement('a');
+  downloadAnchor.setAttribute("href", dataStr);
+  downloadAnchor.setAttribute("download", "imposter_library.json");
+  document.body.appendChild(downloadAnchor);
+  downloadAnchor.click();
+  downloadAnchor.remove();
+}
+
+function importLibrary(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const importedData = JSON.parse(e.target.result);
+      if (Array.isArray(importedData) && importedData.every(item => item.category && Array.isArray(item.questions))) {
+        state.library = importedData;
+        saveLibrary();
+        renderLibrary();
+        customAlert('تم استيراد مكتبة الأسئلة بنجاح!', '✅');
+      } else {
+        customAlert('الملف غير متوافق مع صيغة لعبة بيننا دخيل.', '❌');
+      }
+    } catch (err) {
+      customAlert('فشل قراءة الملف، تأكد من اختيار ملف JSON صحيح.', '❌');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function renderPlayerList() {
+  if (state.playMode === 'online') return; // تدار أونلاين بواسطة السيرفر
+  const el = document.getElementById('player-list');
+  if (!state.players.length) { el.innerHTML = '<div class="empty-state">لم تُضف لاعبين بعد...</div>'; }
+  else el.innerHTML = state.players.map((p, i) => `
+    <div class="list-item">
+      <span style="word-break: break-all; padding-left: 8px;">${esc(p)}</span>
+      <button class="list-item-del" onclick="removePlayer(${i})">✕</button>
+    </div>`).join('');
+  document.getElementById('player-count').textContent = state.players.length;
+  document.getElementById('start-btn').disabled = state.players.length < 4;
+  document.getElementById('start-btn').textContent = "🎮 ابدأ اللعبة!";
+}
+
+function addPlayer() {
+  const inp = document.getElementById('player-input');
+  const name = inp.value.trim();
+  if (!name) return;
+  if (state.players.includes(name)) { customAlert('هذا الاسم موجود بالفعل!', '👤'); return; }
+  state.players.push(name);
+  inp.value = '';
+  inp.focus();
+  renderPlayerList();
+}
+
+function removePlayer(i) {
+  state.players.splice(i, 1);
+  renderPlayerList();
+}
+
+/* ── منطق نمط الأوفلاين الأساسي ── */
+function startRound() {
+  const validCategories = state.library.filter(c => c.questions.length >= 2);
+  if (validCategories.length === 0) {
+    customAlert("يجب أن تحتوي فئة واحدة على الأقل على (سؤالين). توجه للمكتبة الآن.", "⚠️");
+    showScreen('screen-library');
+    return;
+  }
+
+  const n = state.players.length;
+  state.imposterIdx = Math.floor(Math.random() * n);
+  
+  const chosenCat = validCategories[Math.floor(Math.random() * validCategories.length)];
+  state.currentCategoryName = chosenCat.category;
+  
+  const shuffledQuestions = shuffle([...chosenCat.questions]);
+  state.questionNormal = shuffledQuestions[0];
+  state.questionImposter = shuffledQuestions[1];
+
+  state.passOrder = shuffle([...Array(n).keys()]);
+  state.passIdx = 0;
+  state.votes = {};
+  showPassScreen();
+}
+
+function showPassScreen() {
+  const idx = state.passOrder[state.passIdx];
+  document.getElementById('pass-name').textContent = state.players[idx];
+  showScreen('screen-pass');
+}
+
+function onReady() {
+  const idx = state.passOrder[state.passIdx];
+  const isImposter = idx === state.imposterIdx;
+  const q = isImposter ? state.questionImposter : state.questionNormal;
+  
+  document.getElementById('current-cat-display').textContent = state.currentCategoryName;
+  const qBox = document.getElementById('q-box');
+  qBox.classList.remove('revealed');
+  qBox.classList.add('hidden-q');
+  document.getElementById('q-text').textContent = q;
+  
+  document.getElementById('online-answer-input-zone').style.display = 'none';
+  document.getElementById('q-next-btn').style.display = 'none';
+  showScreen('screen-question');
+}
+
+function revealQuestion() {
+  const qBox = document.getElementById('q-box');
+  qBox.classList.add('revealed');
+  qBox.classList.remove('hidden-q');
+  if (state.playMode === 'offline') {
+    document.getElementById('q-next-btn').style.display = 'block';
+  }
+}
+
+function nextAfterQuestion() {
+  state.passIdx++;
+  if (state.passIdx < state.passOrder.length) {
+    showPassScreen();
+  } else {
+    document.getElementById('discuss-cat-display').textContent = state.currentCategoryName;
+    document.getElementById('online-responses-view').style.display = 'none';
+    
+    const nextBtn = document.getElementById('discuss-next-btn');
+    nextBtn.style.display = 'block';
+    nextBtn.textContent = "كشف الأسئلة ←";
+    nextBtn.setAttribute('onclick', "showReveal()");
+    
+    showScreen('screen-discuss');
+  }
+}
+
+function showReveal() {
+  document.getElementById('reveal-qa').textContent = state.questionNormal;
+  document.getElementById('reveal-qb').textContent = state.questionImposter;
+  
+  const revBtn = document.getElementById('reveal-next-btn');
+  if (state.playMode === 'offline') {
+    revBtn.textContent = "🗳️ بدء التصويت السري";
+    revBtn.setAttribute('onclick', "startVoting()");
+  } else {
+    revBtn.textContent = "🗳️ الانتقال للتصويت المباشر";
+    revBtn.setAttribute('onclick', "showVoteScreenOnlineDirect()");
+  }
+  showScreen('screen-reveal');
+}
+
+function startVoting() {
+  state.voteOrder = shuffle([...Array(state.players.length).keys()]);
+  state.voteIdx = 0;
+  state.currentVoteSelection = null;
+  showVotePass();
+}
+
+function showVotePass() {
+  const idx = state.voteOrder[state.voteIdx];
+  document.getElementById('vote-pass-name').textContent = state.players[idx];
+  showScreen('screen-vote-pass');
+}
+
+function showVoteScreen() {
+  const voterIdx = state.voteOrder[state.voteIdx];
+  const voterName = state.players[voterIdx];
+  state.currentVoteSelection = null;
+  document.getElementById('online-vote-voter-identity').textContent = "";
+  
+  const vl = document.getElementById('vote-list');
+  vl.innerHTML = state.players
+    .filter(p => p !== voterName)
+    .map(p => `<div class="vote-item" onclick="selectVote(this,'${esc(p)}')">${esc(p)}</div>`)
+    .join('');
+  document.getElementById('vote-confirm-btn').disabled = true;
+  showScreen('screen-vote');
+}
+
+/* ── شاشة التصويت الجماعي المتزامن للأونلاين ── */
+function showVoteScreenOnlineDirect() {
+  state.currentVoteSelection = null;
+  document.getElementById('online-vote-voter-identity').textContent = `(أنت: ${myOnlineName})`;
+  
+  const vl = document.getElementById('vote-list');
+  vl.innerHTML = state.players
+    .filter(p => p !== myOnlineName)
+    .map(p => `<div class="vote-item" onclick="selectVote(this,'${esc(p)}')">${esc(p)}</div>`)
+    .join('');
+  
+  document.getElementById('vote-confirm-btn').disabled = true;
+  document.getElementById('vote-confirm-btn').setAttribute('onclick', "confirmOnlineVote()");
+  showScreen('screen-vote');
+}
+
+function selectVote(el, name) {
+  document.querySelectorAll('.vote-item').forEach(v => v.classList.remove('selected'));
+  el.classList.add('selected');
+  state.currentVoteSelection = name;
+  document.getElementById('vote-confirm-btn').disabled = false;
+}
+
+function confirmVote() {
+  const voterIdx = state.voteOrder[state.voteIdx];
+  const voterName = state.players[voterIdx];
+  state.votes[voterName] = state.currentVoteSelection;
+  state.voteIdx++;
+  if (state.voteIdx < state.voteOrder.length) {
+    showVotePass();
+  } else {
+    calcResults();
+  }
+}
+
+function confirmOnlineVote() {
+  document.getElementById('vote-confirm-btn').disabled = true;
+  document.getElementById('vote-confirm-btn').textContent = "تم إرسال صوتك، بانتظار البقية... ⏳";
+  socket.emit('submitVote', state.currentVoteSelection);
+}
+
+/* ── حساب نتائج الأوفلاين ── */
+function calcResults() {
+  const n = state.players.length;
+  const imposterName = state.players[state.imposterIdx];
+  let V = 0;
+  state.players.forEach(p => { if (p !== imposterName && state.votes[p] === imposterName) V++; });
+  const roundScores = {};
+  state.players.forEach(p => roundScores[p] = 0);
+  const success = V >= n / 2;
+  
+  if (success) {
+    state.players.forEach(p => {
+      if (p === imposterName) roundScores[p] = 0;
+      else if (state.votes[p] === imposterName) roundScores[p] = V;
+      else roundScores[p] = 1;
+    });
+  } else {
+    const incorrectVotes = (n - 1) - V;
+    roundScores[imposterName] = incorrectVotes;
+  }
+  state.players.forEach(p => state.scores[p] = (state.scores[p] || 0) + roundScores[p]);
+
+  document.getElementById('result-imposter').textContent = imposterName;
+  const outBox = document.getElementById('outcome-box');
+  if (success) {
+    document.getElementById('result-emoji').textContent = '🎉';
+    outBox.className = 'outcome-box outcome-success';
+    outBox.textContent = `✅ نجح الفريق! صوّت ${V} لاعب بشكل صحيح.`;
+  } else {
+    document.getElementById('result-emoji').textContent = '😈';
+    outBox.className = 'outcome-box outcome-fail';
+    outBox.textContent = `❌ فاز الدخيل! لم يحصّل الفريق أغلبية الأصوات.`;
+  }
+  
+  const sorted = [...state.players].sort((a,b) => state.scores[b] - state.scores[a]);
+  const tbody = document.getElementById('scores-body');
+  tbody.innerHTML = sorted.map(p => {
+    const isImp = p === imposterName;
+    return `<tr>
+      <td style="word-break:break-all;">${esc(p)} ${isImp ? '<span class="badge-imposter">إمبوستر</span>' : ''}</td>
+      <td class="score-round">+${roundScores[p]}</td>
+      <td class="score-total">${state.scores[p]}</td>
+    </tr>`;
+  }).join('');
+  
+  document.getElementById('res-btn-newround').setAttribute('onclick', 'newRound()');
+  document.getElementById('res-btn-newgame').setAttribute('onclick', 'newGame()');
+  showScreen('screen-results');
+}
+
+function newRound() {
+  if (state.playMode === 'offline') {
+    startRound();
+  }
+}
+
+function newGame() {
+  if (state.playMode === 'offline') {
+    state.scores = {};
+    state.players = [];
+    showScreen('screen-menu');
+  }
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
